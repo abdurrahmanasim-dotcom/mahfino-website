@@ -1773,3 +1773,12 @@ a {
     display: none;
   }
 }
+
+/* Approved Mahfino brand lockup — scoped to the brand only. */
+.mahfino-brand-lockup{display:flex;align-items:center;justify-content:center;gap:4px;width:max-content;max-width:100%;line-height:1;}
+.mahfino-brand-icon{width:60px;height:60px;object-fit:contain;display:block;}
+.mahfino-brand-name{width:156px;height:auto;display:block;object-fit:contain;}
+.brand-mark .mahfino-brand-lockup{mix-blend-mode:multiply;}
+.footer-brand .mahfino-brand-lockup{background:#fdf7ee;padding:7px 12px;border-radius:3px;box-sizing:border-box;}
+@media(max-width:768px){.brand-mark .mahfino-brand-icon{width:43px;height:43px;}.brand-mark .mahfino-brand-name{width:112px;}.brand-mark .mahfino-brand-lockup{gap:2px;}}
+@media(max-width:380px){.brand-mark .mahfino-brand-icon{width:35px;height:35px;}.brand-mark .mahfino-brand-name{width:94px;}}
