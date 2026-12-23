@@ -1,29 +1,458 @@
-'use strict';
-const C=window.MAHFINO_CONFIG, $=id=>document.getElementById(id), money=n=>'Rs. '+Number(n).toLocaleString('en-PK');
-const ready=!!(C.catalogEnabled&&C.supabaseUrl&&C.supabaseAnonKey), direct=!!(ready&&C.orderEndpoint&&C.turnstileSiteKey);
-let captchaToken='', captchaWidget;
-const fallback=[{id:'MHF-V001',name:'Emerald Floral Hand-Embroidered Velvet 2-Piece Set',category:'Festive set',description:'A deep emerald micro-velvet frock with floral hand-beaded embroidery, puff sleeves, ruffled collar and matching trousers.',price:2500,original_price:5000,images:['images/studio-flatlay.jpg','images/insta-editorial.jpg','images/boutique-hanger.jpg','images/detail-closeup.jpg'],sizes:{'1–2 Y':null,'3–4 Y':null,'5–6 Y':null,'7–8 Y':null,'9–10 Y':null},active:true}];
-let products=fallback, cart=[], catalogUnavailable=false;
-try{let saved=JSON.parse(localStorage.getItem('mahfino_cart_v3')||'[]'); if(Array.isArray(saved))cart=saved.filter(x=>x&&typeof x.id==='string'&&typeof x.size==='string'&&Number.isInteger(x.qty)&&x.qty>0&&x.qty<=10)}catch{}
-const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e};
-const find=id=>products.find(p=>p.id===id);
-const stock=(p,s)=>p?.sizes?.[s];
-const maxQty=(p,s)=>stock(p,s)==null?10:Math.min(10,Number(stock(p,s)));
-function img(src,alt,cls){const i=el('img',undefined,cls);i.src=src;i.alt=alt;i.loading='lazy';return i}
-function notify(t){$('toast').textContent=t;clearTimeout(notify.timer);notify.timer=setTimeout(()=>$('toast').textContent='',3200)}
-function save(){try{localStorage.setItem('mahfino_cart_v3',JSON.stringify(cart))}catch{}$('count').textContent=cart.reduce((a,x)=>a+x.qty,0)}
-async function api(path,opts={}){const r=await fetch(C.supabaseUrl.replace(/\/$/,'')+'/rest/v1/'+path,{...opts,headers:{apikey:C.supabaseAnonKey,'Content-Type':'application/json',...(opts.headers||{})}});if(!r.ok)throw Error('Could not complete the request. Please contact Mahfino.');return r.json()}
-function renderCatalog(){let q=$('search').value.trim().toLowerCase();$('catalog').replaceChildren();let filtered=products.filter(p=>p.active&&(p.name+' '+p.category).toLowerCase().includes(q));for(const p of filtered){let b=el('button',undefined,'product-card');b.type='button';b.append(img(p.images[0],p.name),el('span',p.category,'tag'),el('h3',p.name));let price=el('p',money(p.price));if(p.original_price>p.price)price.append(el('del',money(p.original_price)));b.append(price,el('span','View product','btn btn-outline'));b.addEventListener('click',()=>openProduct(p));$('catalog').append(b)}$('catalog-state').textContent=filtered.length?'':catalogUnavailable?'The catalog is temporarily unavailable. Please contact Mahfino.':'No matching styles.'}
-function openProduct(p){const content=$('product-content');content.replaceChildren();let grid=el('div',undefined,'product-dialog-grid'),left=el('div'),right=el('div');let photo=img(p.images[0],p.name,'main-photo');left.append(photo);let thumbs=el('div',undefined,'thumbnails');p.images.forEach((src,i)=>{let b=el('button');b.type='button';b.setAttribute('aria-label','View image '+(i+1));b.append(img(src,p.name));b.onclick=()=>photo.src=src;thumbs.append(b)});left.append(thumbs);right.append(el('p',p.category,'eyebrow'),el('h2',p.name),el('h3',money(p.price)),el('p',p.description));let f=el('form',undefined,'form-grid'),sl=el('label','Age size'),select=el('select');select.required=true;let placeholder=el('option','Choose a size');placeholder.value='';placeholder.disabled=true;placeholder.selected=true;select.append(placeholder);for(let [s,n] of Object.entries(p.sizes)){let o=el('option',s+(n===0?' — Sold out':''));o.value=s;o.disabled=n===0;select.append(o)}sl.append(select);let ql=el('label','Quantity'),quantity=el('input');quantity.type='number';quantity.min=1;quantity.max=10;quantity.value=1;quantity.required=true;ql.append(quantity);select.onchange=()=>quantity.max=maxQty(p,select.value);let add=el('button','Add to bag','btn btn-primary');add.type='submit';f.append(sl,ql,add);f.onsubmit=e=>{e.preventDefault();const s=select.value,n=+quantity.value;if(!s||n<1||n>maxQty(p,s))return notify('Choose an available size and quantity.');const line=cart.find(x=>x.id===p.id&&x.size===s);if((line?.qty||0)+n>maxQty(p,s))return notify('Maximum available quantity reached.');if(line)line.qty+=n;else cart.push({id:p.id,size:s,qty:n});save();track('add_to_cart',{currency:'PKR',value:p.price*n,items:[{item_id:p.id,item_name:p.name,quantity:n,price:p.price}]});$('product').close();openCart()};right.append(f);grid.append(left,right);content.append(grid);$('product').showModal();track('view_item',{currency:'PKR',value:p.price,items:[{item_id:p.id,item_name:p.name,price:p.price}]})}
-function totals(){const subtotal=cart.reduce((a,x)=>a+(find(x.id)?.price||0)*x.qty,0);let shipping=subtotal&&subtotal<C.freeShippingThreshold?C.shippingFee:0;return{subtotal,shipping,total:subtotal+shipping}}
-function renderCart(){let w=$('cart-items');w.replaceChildren();for(const x of cart){const p=find(x.id);if(!p)continue;let line=el('div',undefined,'cart-line'),info=el('div');info.append(el('strong',p.name),el('p',x.size+' · '+money(p.price)));let controls=el('div');for(let [label,change] of [['−',-1],['+',1],['Remove',-999]]){let b=el('button',label);b.type='button';b.onclick=()=>{if(change===1&&x.qty>=maxQty(p,x.size))return notify('Maximum available quantity reached.');x.qty+=change;if(x.qty<=0)cart=cart.filter(t=>t!==x);save();renderCart()};controls.append(b)}info.append(el('p','Quantity: '+x.qty),controls);line.append(img(p.images[0],p.name),info,el('strong',money(p.price*x.qty)));w.append(line)}if(!cart.length)w.append(el('p','Your bag is empty.'));let t=totals(),box=$('cart-totals');box.replaceChildren();for(let [name,value] of [['Subtotal',money(t.subtotal)],['Delivery',t.shipping?money(t.shipping):'Free'],['COD total',money(t.total)]]){let p=el('p');p.append(el('span',name),el('strong',value));box.append(p)}$('checkout-btn').disabled=!cart.length}
-function openCart(){renderCart();$('cart').showModal()}
-$('bag').onclick=openCart;$('search').oninput=renderCatalog;
-document.querySelectorAll('[data-close]').forEach(b=>b.onclick=() => $(b.dataset.close).close());
-$('checkout-btn').onclick=()=>{if(!cart.length)return;$('cart').close();$('checkout-note').textContent=direct?'Your order will be securely submitted to Mahfino for cash on delivery.':'You will review and send your order request to Mahfino through WhatsApp. No order is placed until you send the message.';$('order-submit').textContent=direct?'Place COD order':'Review & send via WhatsApp';$('order-total').textContent='Total: '+money(totals().total);$('order-status').textContent='';$('checkout').showModal();if(direct)renderCaptcha();track('begin_checkout',{currency:'PKR',value:totals().total})}
-$('order-form').onsubmit=async e=>{e.preventDefault();if(!cart.length||catalogUnavailable)return;let f=Object.fromEntries(new FormData(e.currentTarget)),t=totals(),button=$('order-submit');if(direct){if(!captchaToken)return notify('Complete the verification first.');button.disabled=true;try{let response=await fetch(C.orderEndpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({customer:f,requested:cart,captchaToken})});if(!response.ok)throw Error('Order could not be submitted. Check availability or contact Mahfino.');let {id}=await response.json();if(!id)throw Error('Order confirmation missing. Contact Mahfino.');$('order-status').textContent='Order received: '+id+'. Mahfino will contact you to confirm delivery.';track('purchase',{transaction_id:id,currency:'PKR',value:t.total,shipping:t.shipping});cart=[];save();e.target.reset()}catch(err){$('order-status').textContent=err.message}finally{button.disabled=false;captchaToken='';window.turnstile?.reset(captchaWidget)}}else{let lines=cart.map(x=>find(x.id).name+' | '+x.size+' × '+x.qty+' | '+money(find(x.id).price*x.qty));let body=['Mahfino COD order request',...lines,'Subtotal: '+money(t.subtotal),'Delivery: '+money(t.shipping),'Total: '+money(t.total),'Name: '+f.name,'Phone: '+f.phone,'City: '+f.city,'Address: '+f.address,'Please confirm availability and delivery.'].join('\n');window.open('https://wa.me/'+C.whatsapp+'?text='+encodeURIComponent(body),'_blank','noopener,noreferrer');$('order-status').textContent='WhatsApp opened with your order request. Tap Send there to submit it. Your bag has been retained.'}}
-function renderCaptcha(){if(captchaWidget!==undefined)return;if(window.turnstile){captchaWidget=window.turnstile.render('#captcha',{sitekey:C.turnstileSiteKey,callback:t=>captchaToken=t,'expired-callback':()=>captchaToken=''});return}if(!document.querySelector('#turnstile-script')){let script=document.createElement('script');script.id='turnstile-script';script.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';script.async=true;script.onload=renderCaptcha;document.head.append(script)}}
-function loadAnalytics(){if(window._mahfinoAnalytics||localStorage.getItem('mahfino_analytics')!=='yes')return;window._mahfinoAnalytics=true;if(/^G-[A-Z0-9]+$/.test(C.ga4Id)){window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config',C.ga4Id,{allow_google_signals:false});let s=el('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id='+C.ga4Id;document.head.append(s)}if(/^\d{6,20}$/.test(C.metaPixelId)){window.fbq=function(){window.fbq.callMethod?window.fbq.callMethod.apply(window.fbq,arguments):window.fbq.queue.push(arguments)};fbq.push=fbq;fbq.loaded=true;fbq.version='2.0';fbq.queue=[];let s=el('script');s.async=true;s.src='https://connect.facebook.net/en_US/fbevents.js';document.head.append(s);fbq('init',C.metaPixelId);fbq('track','PageView')}}
-function track(name,params){if(localStorage.getItem('mahfino_analytics')!=='yes')return;window.gtag?.('event',name,params);let map={view_item:'ViewContent',add_to_cart:'AddToCart',begin_checkout:'InitiateCheckout',purchase:'Purchase'};if(map[name])window.fbq?.('track',map[name],{currency:'PKR',value:params.value,content_ids:params.items?.map(x=>x.item_id)})}
-$('privacy').onclick=()=>$('privacy-dialog').showModal();$('analytics-allow').onclick=()=>{localStorage.setItem('mahfino_analytics','yes');loadAnalytics();$('privacy-dialog').close()};$('analytics-deny').onclick=()=>{localStorage.setItem('mahfino_analytics','no');location.reload()};
-async function init(){if(ready){try{products=await api('products?active=eq.true&select=*&order=created_at.desc')}catch{products=[];catalogUnavailable=true}}cart=cart.filter(x=>find(x.id)&&Object.hasOwn(find(x.id).sizes,x.size)&&x.qty<=maxQty(find(x.id),x.size));save();renderCatalog();loadAnalytics()}init();
+/* ==========================================================================
+   MAHFINO Kids Wear — Storefront Interactions
+   ========================================================================== */
+
+const PRODUCT = {
+  id: 'MHF-V001',
+  name: 'Emerald Floral Hand-Embroidered Velvet 2-Piece Set',
+  color: 'Deep Emerald Green',
+  originalPrice: 5000,
+  salePrice: 2500,
+  shippingFee: 250,
+  freeShippingThreshold: 4000,
+  images: [
+    { src: 'images/studio-flatlay.jpg', alt: 'Emerald Green Velvet 2-Piece Set — Studio Flat Lay' },
+    { src: 'images/insta-editorial.jpg', alt: 'Emerald Green Velvet 2-Piece Set — Editorial Flat Lay' },
+    { src: 'images/boutique-hanger.jpg', alt: 'Emerald Green Velvet 2-Piece Set — Boutique Hanger View' },
+    { src: 'images/detail-closeup.jpg', alt: 'Emerald Green Velvet Hand-Embroidered Floral Yoke Close-Up' },
+  ],
+};
+
+const state = {
+  activeImage: 0,
+  lightboxIndex: 0,
+  selectedSize: '3–4 Y',
+  qty: 1,
+  cart: [],
+};
+
+const formatPKR = (amount) => `Rs. ${amount.toLocaleString('en-PK')}`;
+
+/* DOM Elements */
+const header = document.getElementById('site-header');
+const menuToggle = document.getElementById('menu-toggle');
+const mobileNav = document.getElementById('mobile-nav');
+
+const mainImg = document.getElementById('gallery-main-img');
+const thumbBtns = document.querySelectorAll('.thumb-btn');
+const zoomHint = document.getElementById('gallery-zoom-hint');
+
+const selectedSizeLabel = document.getElementById('selected-size-label');
+const sizeBtns = document.querySelectorAll('.size-btn');
+const qtyDec = document.getElementById('qty-dec');
+const qtyInc = document.getElementById('qty-inc');
+const qtyVal = document.getElementById('qty-val');
+const addToBagBtn = document.getElementById('add-to-bag-btn');
+const buyNowBtn = document.getElementById('buy-now-btn');
+
+const bagToggle = document.getElementById('bag-toggle');
+const bagCount = document.getElementById('bag-count');
+const cartDrawer = document.getElementById('cart-drawer');
+const cartBackdrop = document.getElementById('cart-backdrop');
+const cartClose = document.getElementById('cart-close');
+const cartBody = document.getElementById('cart-body');
+const cartFooter = document.getElementById('cart-footer');
+
+const checkoutModal = document.getElementById('checkout-modal');
+const checkoutClose = document.getElementById('checkout-close');
+const checkoutFormWrap = document.getElementById('checkout-form-wrap');
+const checkoutSummary = document.getElementById('checkout-summary');
+const checkoutForm = document.getElementById('checkout-form');
+const receiptBox = document.getElementById('receipt-box');
+const receiptId = document.getElementById('receipt-id');
+const receiptDoneBtn = document.getElementById('receipt-done-btn');
+
+const sizeModal = document.getElementById('size-modal');
+const sizeGuideTrigger = document.getElementById('size-guide-trigger');
+const sizeModalClose = document.getElementById('size-modal-close');
+
+const lightboxModal = document.getElementById('lightbox-modal');
+const lightboxImg = document.getElementById('lightbox-img');
+const lightboxClose = document.getElementById('lightbox-close');
+const lightboxPrev = document.getElementById('lightbox-prev');
+const lightboxNext = document.getElementById('lightbox-next');
+
+const newsletterForm = document.getElementById('newsletter-form');
+const toast = document.getElementById('toast');
+
+let toastTimer = null;
+function showToast(msg) {
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
+}
+
+/* Sticky Header Shadow */
+window.addEventListener('scroll', () => {
+  header.classList.toggle('scrolled', window.scrollY > 12);
+});
+
+/* Mobile Navigation */
+menuToggle.addEventListener('click', () => {
+  mobileNav.classList.toggle('open');
+});
+mobileNav.querySelectorAll('a').forEach((link) => {
+  link.addEventListener('click', () => mobileNav.classList.remove('open'));
+});
+
+/* Gallery Switcher */
+function setActiveImage(index) {
+  state.activeImage = index;
+  const img = PRODUCT.images[index];
+  mainImg.style.opacity = '0.3';
+  setTimeout(() => {
+    mainImg.src = img.src;
+    mainImg.alt = img.alt;
+    mainImg.style.opacity = '1';
+  }, 130);
+  thumbBtns.forEach((btn, i) => btn.classList.toggle('active', i === index));
+}
+
+thumbBtns.forEach((btn) => {
+  btn.addEventListener('click', () => setActiveImage(Number(btn.dataset.index)));
+});
+
+/* Lightbox */
+function openLightbox(index) {
+  state.lightboxIndex = (index + PRODUCT.images.length) % PRODUCT.images.length;
+  lightboxImg.src = PRODUCT.images[state.lightboxIndex].src;
+  lightboxImg.alt = PRODUCT.images[state.lightboxIndex].alt;
+  lightboxModal.classList.add('open');
+  document.body.classList.add('no-scroll');
+}
+
+function closeLightbox() {
+  lightboxModal.classList.remove('open');
+  document.body.classList.remove('no-scroll');
+}
+
+mainImg.addEventListener('click', () => openLightbox(state.activeImage));
+zoomHint.addEventListener('click', () => openLightbox(state.activeImage));
+lightboxClose.addEventListener('click', closeLightbox);
+lightboxPrev.addEventListener('click', () => openLightbox(state.lightboxIndex - 1));
+lightboxNext.addEventListener('click', () => openLightbox(state.lightboxIndex + 1));
+lightboxModal.addEventListener('click', (e) => {
+  if (e.target === lightboxModal) closeLightbox();
+});
+
+document.querySelectorAll('.lookbook-card').forEach((card) => {
+  card.addEventListener('click', () => openLightbox(Number(card.dataset.lightbox)));
+});
+
+/* Size & Quantity Controls */
+function updateCTAPrice() {
+  const total = PRODUCT.salePrice * state.qty;
+  addToBagBtn.textContent = `Add to Bag — ${formatPKR(total)}`;
+}
+
+sizeBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    state.selectedSize = btn.dataset.size;
+    selectedSizeLabel.textContent = state.selectedSize;
+    sizeBtns.forEach((b) => b.classList.toggle('active', b === btn));
+  });
+});
+
+qtyDec.addEventListener('click', () => {
+  if (state.qty > 1) {
+    state.qty -= 1;
+    qtyVal.textContent = state.qty;
+    updateCTAPrice();
+  }
+});
+
+qtyInc.addEventListener('click', () => {
+  if (state.qty < 10) {
+    state.qty += 1;
+    qtyVal.textContent = state.qty;
+    updateCTAPrice();
+  }
+});
+
+/* Accordions */
+document.querySelectorAll('.accordion-trigger').forEach((trigger) => {
+  trigger.addEventListener('click', () => {
+    const item = trigger.parentElement;
+    const panel = item.querySelector('.accordion-panel');
+    const isOpen = item.classList.contains('open');
+    item.classList.toggle('open', !isOpen);
+    trigger.setAttribute('aria-expanded', String(!isOpen));
+    panel.style.maxHeight = !isOpen ? `${panel.scrollHeight}px` : '0px';
+  });
+});
+
+// Open first accordion by default
+const firstAccordion = document.querySelector('.accordion-item');
+if (firstAccordion) {
+  firstAccordion.classList.add('open');
+  const firstPanel = firstAccordion.querySelector('.accordion-panel');
+  firstPanel.style.maxHeight = `${firstPanel.scrollHeight}px`;
+}
+
+/* Cart Calculations & Persistence */
+function saveCart() {
+  try {
+    localStorage.setItem('mahfino_cart', JSON.stringify(state.cart));
+  } catch (_) {}
+}
+
+function loadCart() {
+  try {
+    const raw = localStorage.getItem('mahfino_cart') || localStorage.getItem('mahfino_cart_v3');
+    const parsed = raw ? JSON.parse(raw) : [];
+    const validSizes = new Set(Array.from(sizeBtns, btn => btn.dataset.size));
+    if (Array.isArray(parsed)) {
+      state.cart = parsed.filter(item => item && (!item.id || item.id === PRODUCT.id) && validSizes.has(item.size) && Number.isInteger(item.qty) && item.qty > 0 && item.qty <= 100).map(({size, qty}) => ({size, qty}));
+    }
+  } catch (_) {}
+}
+
+function getTotals() {
+  const itemCount = state.cart.reduce((sum, item) => sum + item.qty, 0);
+  const originalSubtotal = state.cart.reduce((sum, item) => sum + PRODUCT.originalPrice * item.qty, 0);
+  const subtotal = state.cart.reduce((sum, item) => sum + PRODUCT.salePrice * item.qty, 0);
+  const savings = originalSubtotal - subtotal;
+  const shipping = subtotal === 0 || subtotal >= PRODUCT.freeShippingThreshold ? 0 : PRODUCT.shippingFee;
+  const grandTotal = subtotal + shipping;
+  return { itemCount, originalSubtotal, subtotal, savings, shipping, grandTotal };
+}
+
+function renderCart() {
+  const { itemCount, subtotal, savings, shipping, grandTotal } = getTotals();
+  bagCount.textContent = itemCount;
+
+  if (state.cart.length === 0) {
+    cartBody.innerHTML = `
+      <div class="cart-empty">
+        <p>Your Mahfino bag is currently empty.</p>
+        <a href="#shop" class="btn btn-outline" id="empty-shop-btn">Explore Velvet Set</a>
+      </div>
+    `;
+    const shopLink = document.getElementById('empty-shop-btn');
+    if (shopLink) shopLink.addEventListener('click', closeCart);
+    cartFooter.innerHTML = '';
+    return;
+  }
+
+  cartBody.innerHTML = state.cart
+    .map(
+      (item, idx) => `
+      <div class="cart-item">
+        <img class="cart-item-img" src="${PRODUCT.images[0].src}" alt="${PRODUCT.name}" />
+        <div class="cart-item-info">
+          <div class="cart-item-title">${PRODUCT.name}</div>
+          <div class="cart-item-meta">Age Size: ${item.size} &middot; ${PRODUCT.color}</div>
+          <div class="cart-item-bottom">
+            <div class="cart-qty">
+              <button type="button" data-action="dec" data-idx="${idx}" aria-label="Decrease quantity">&minus;</button>
+              <span>${item.qty}</span>
+              <button type="button" data-action="inc" data-idx="${idx}" aria-label="Increase quantity">+</button>
+            </div>
+            <div>
+              <span class="cart-item-price tabular">${formatPKR(PRODUCT.salePrice * item.qty)}</span>
+              <span class="cart-item-was tabular">${formatPKR(PRODUCT.originalPrice * item.qty)}</span>
+            </div>
+          </div>
+          <button type="button" class="cart-remove" data-action="remove" data-idx="${idx}">Remove</button>
+        </div>
+      </div>
+    `
+    )
+    .join('');
+
+  const remaining = Math.max(0, PRODUCT.freeShippingThreshold - subtotal);
+  const shipMessage =
+    remaining === 0
+      ? 'You unlocked Free Nationwide Shipping!'
+      : `Add ${formatPKR(remaining)} more for Free Nationwide Shipping.`;
+
+  cartFooter.innerHTML = `
+    <div class="free-ship-note">${shipMessage}</div>
+    <div class="summary-row">
+      <span>Subtotal</span>
+      <span class="tabular">${formatPKR(subtotal)}</span>
+    </div>
+    <div class="summary-row summary-savings">
+      <span>50% Sale Savings</span>
+      <span class="tabular">&minus; ${formatPKR(savings)}</span>
+    </div>
+    <div class="summary-row">
+      <span>Shipping (Pakistan)</span>
+      <span class="tabular">${shipping === 0 ? 'FREE' : formatPKR(shipping)}</span>
+    </div>
+    <div class="summary-total">
+      <span>Total (COD)</span>
+      <span class="tabular">${formatPKR(grandTotal)}</span>
+    </div>
+    <button type="button" class="btn btn-primary btn-full" id="proceed-checkout-btn">
+      Proceed to Checkout (COD)
+    </button>
+  `;
+
+  cartBody.querySelectorAll('button[data-action]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.idx);
+      const action = btn.dataset.action;
+      if (action === 'dec') {
+        if (state.cart[idx].qty > 1) state.cart[idx].qty -= 1;
+        else state.cart.splice(idx, 1);
+      } else if (action === 'inc') {
+        state.cart[idx].qty += 1;
+      } else if (action === 'remove') {
+        state.cart.splice(idx, 1);
+      }
+      saveCart();
+      renderCart();
+    });
+  });
+
+  document.getElementById('proceed-checkout-btn').addEventListener('click', () => {
+    closeCart();
+    openCheckout();
+  });
+}
+
+function addItemToCart(size, qty) {
+  const existing = state.cart.find((item) => item.size === size);
+  if (existing) existing.qty += qty;
+  else state.cart.push({ size, qty });
+  saveCart();
+  renderCart();
+}
+
+function openCart() {
+  cartDrawer.classList.add('open');
+  cartBackdrop.classList.add('open');
+  document.body.classList.add('no-scroll');
+}
+
+function closeCart() {
+  cartDrawer.classList.remove('open');
+  cartBackdrop.classList.remove('open');
+  document.body.classList.remove('no-scroll');
+}
+
+addToBagBtn.addEventListener('click', () => {
+  addItemToCart(state.selectedSize, state.qty);
+  showToast(`Added ${state.qty}x (${state.selectedSize}) to your bag`);
+  openCart();
+});
+
+buyNowBtn.addEventListener('click', () => {
+  addItemToCart(state.selectedSize, state.qty);
+  openCheckout();
+});
+
+bagToggle.addEventListener('click', openCart);
+cartClose.addEventListener('click', closeCart);
+cartBackdrop.addEventListener('click', closeCart);
+
+/* Checkout Modal */
+function openCheckout() {
+  const { itemCount, savings, shipping, grandTotal } = getTotals();
+  checkoutFormWrap.style.display = 'block';
+  receiptBox.style.display = 'none';
+  checkoutSummary.innerHTML = `
+    <div class="summary-row">
+      <span>Emerald Velvet 2-Piece Set &times; ${itemCount}</span>
+      <span class="tabular">${formatPKR(PRODUCT.salePrice * itemCount)}</span>
+    </div>
+    <div class="summary-row summary-savings">
+      <span>You Save (50% OFF)</span>
+      <span class="tabular">${formatPKR(savings)}</span>
+    </div>
+    <div class="summary-row">
+      <span>Shipping</span>
+      <span class="tabular">${shipping === 0 ? 'FREE' : formatPKR(shipping)}</span>
+    </div>
+    <div class="summary-total" style="padding-bottom:0; margin-bottom:0;">
+      <span>Cash on Delivery Total</span>
+      <span class="tabular">${formatPKR(grandTotal)}</span>
+    </div>
+  `;
+  checkoutModal.classList.add('open');
+  document.body.classList.add('no-scroll');
+}
+
+function closeCheckout() {
+  checkoutModal.classList.remove('open');
+  document.body.classList.remove('no-scroll');
+}
+
+checkoutClose.addEventListener('click', closeCheckout);
+checkoutModal.addEventListener('click', (e) => {
+  if (e.target === checkoutModal) closeCheckout();
+});
+
+checkoutForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (!state.cart.length) return;
+  const config = window.MAHFINO_CONFIG || {};
+  const number = String(config.whatsapp || '923000234874').replace(/\D/g, '');
+  const { subtotal, shipping, grandTotal } = getTotals();
+  const lines = [
+    'Mahfino COD order request',
+    ...state.cart.map(item => PRODUCT.name + ' | Age: ' + item.size + ' | Qty: ' + item.qty + ' | ' + formatPKR(PRODUCT.salePrice * item.qty)),
+    'Subtotal: ' + formatPKR(subtotal),
+    'Delivery: ' + formatPKR(shipping),
+    'Total COD: ' + formatPKR(grandTotal),
+    'Name: ' + document.getElementById('cust-name').value.trim(),
+    'Phone: ' + document.getElementById('cust-phone').value.trim(),
+    'City: ' + document.getElementById('cust-city').value.trim(),
+    'Address: ' + document.getElementById('cust-address').value.trim(),
+    'Please confirm stock and delivery.'
+  ];
+  window.open('https://wa.me/' + number + '?text=' + encodeURIComponent(lines.join('\n')), '_blank', 'noopener,noreferrer');
+  receiptId.textContent = 'WhatsApp order request';
+  checkoutFormWrap.style.display = 'none';
+  receiptBox.style.display = 'block';
+});
+
+receiptDoneBtn.addEventListener('click', closeCheckout);
+
+/* Size Guide Modal */
+function openSizeModal() {
+  sizeModal.classList.add('open');
+  document.body.classList.add('no-scroll');
+}
+function closeSizeModal() {
+  sizeModal.classList.remove('open');
+  document.body.classList.remove('no-scroll');
+}
+
+sizeGuideTrigger.addEventListener('click', openSizeModal);
+sizeModalClose.addEventListener('click', closeSizeModal);
+sizeModal.addEventListener('click', (e) => {
+  if (e.target === sizeModal) closeSizeModal();
+});
+
+/* Newsletter Form */
+newsletterForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const email = newsletterForm.querySelector('input[type=email]').value.trim();
+  const number = String(window.MAHFINO_CONFIG?.whatsapp || '923000234874').replace(/\D/g, '');
+  window.open('https://wa.me/' + number + '?text=' + encodeURIComponent('Hi Mahfino, please add me to your collection updates. Email: ' + email), '_blank', 'noopener,noreferrer');
+  showToast('Send the WhatsApp message to request updates.');
+});
+
+/* Keyboard ESC support */
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    closeLightbox();
+    closeCart();
+    closeCheckout();
+    closeSizeModal();
+  }
+  if (lightboxModal.classList.contains('open')) {
+    if (e.key === 'ArrowLeft') openLightbox(state.lightboxIndex - 1);
+    if (e.key === 'ArrowRight') openLightbox(state.lightboxIndex + 1);
+  }
+});
+
+/* Initialize */
+const contact = document.getElementById('whatsapp-contact');
+if (contact && window.MAHFINO_CONFIG?.whatsapp) contact.href = 'https://wa.me/' + String(window.MAHFINO_CONFIG.whatsapp).replace(/\D/g, '');
+loadCart();
+renderCart();
+updateCTAPrice();
