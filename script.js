@@ -11,10 +11,10 @@ const EMERALD = {
   shippingFee: 250,
   freeShippingThreshold: 4000,
   images: [
-    { src: 'images/studio-flatlay.jpg', alt: 'Emerald Green Velvet 2-Piece Set — Studio Flat Lay' },
-    { src: 'images/insta-editorial.jpg', alt: 'Emerald Green Velvet 2-Piece Set — Editorial Flat Lay' },
-    { src: 'images/boutique-hanger.jpg', alt: 'Emerald Green Velvet 2-Piece Set — Boutique Hanger View' },
-    { src: 'images/detail-closeup.jpg', alt: 'Emerald Green Velvet Hand-Embroidered Floral Yoke Close-Up' },
+    { src: 'images/emerald-studio-flatlay.webp', alt: 'Emerald Green Velvet 2-Piece Set — Studio Flat Lay' },
+    { src: 'images/emerald-insta-editorial.webp', alt: 'Emerald Green Velvet 2-Piece Set — Editorial Flat Lay' },
+    { src: 'images/emerald-boutique-hanger.webp', alt: 'Emerald Green Velvet 2-Piece Set — Boutique Hanger View' },
+    { src: 'images/emerald-detail-closeup.webp', alt: 'Emerald Green Velvet Hand-Embroidered Floral Yoke Close-Up' },
   ],
 };
 
@@ -44,9 +44,7 @@ const ROYAL_NOIR = {
       "alt": "Royal Noir gold lattice embroidery close-up"
     }
   ],
-  "sizes": [
-    "Confirm on WhatsApp"
-  ]
+  "sizes": ["1–2 Y","3–4 Y","5–6 Y","7–8 Y","9–10 Y","Confirm on WhatsApp"]
 };
 EMERALD.sizes = ['1–2 Y','3–4 Y','5–6 Y','7–8 Y','9–10 Y'];
 const PRODUCTS = { [EMERALD.id]: EMERALD, [ROYAL_NOIR.id]: ROYAL_NOIR };
@@ -55,7 +53,7 @@ const productFor = item => PRODUCTS[item.id] || EMERALD;
 const state = {
   activeImage: 0,
   lightboxIndex: 0,
-  selectedSize: PRODUCT.id === ROYAL_NOIR.id ? ROYAL_NOIR.sizes[0] : '3–4 Y',
+  selectedSize: '3–4 Y',
   qty: 1,
   cart: [],
 };

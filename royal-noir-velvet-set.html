@@ -23,7 +23,7 @@
     href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="styles.css?v=collection-2" />
+  <link rel="stylesheet" href="styles.css?v=collection-3" />
 </head>
 <body data-product="MHF-V002">
 
@@ -172,10 +172,16 @@
             <!-- Age / Size -->
             <div class="option-group">
               <div class="option-header">
-                <div class="option-label">Size <span id="selected-size-label">Confirm on WhatsApp</span></div>
+                <div class="option-label">Size <span id="selected-size-label">3&ndash;4 Y</span></div>
                 <button type="button" class="size-guide-trigger" id="size-guide-trigger">Size Guide</button>
               </div>
-              <div class="size-grid" role="group" aria-label="Select size"><button type="button" class="size-btn active" data-size="Confirm on WhatsApp" style="width:auto;min-width:180px">Confirm on WhatsApp</button></div><p class="pdp-tax-note">Please share your child's age and measurements with us to confirm fit and availability.</p>
+              <div class="size-grid" role="group" aria-label="Select age size">
+                <button type="button" class="size-btn" data-size="1–2 Y">1&ndash;2 Y</button>
+                <button type="button" class="size-btn active" data-size="3–4 Y">3&ndash;4 Y</button>
+                <button type="button" class="size-btn" data-size="5–6 Y">5&ndash;6 Y</button>
+                <button type="button" class="size-btn" data-size="7–8 Y">7&ndash;8 Y</button>
+                <button type="button" class="size-btn" data-size="9–10 Y">9&ndash;10 Y</button>
+              </div><p class="pdp-tax-note">Select your preferred age size. Please confirm actual measurements and availability on WhatsApp.</p>
             </div>
 
             <!-- Quantity & CTAs -->
@@ -308,7 +314,67 @@
     </section>
 
     <!-- Size Guide Band -->
-    <section class="size-section" id="size-guide"><div class="container"><div class="section-header-center"><h2 class="section-title">Find the Right Fit</h2><p class="section-lead">Please confirm the available size and garment measurements with Mahfino before placing your order.</p><a class="btn btn-outline" href="https://wa.me/923000234874?text=Hello%20Mahfino%2C%20please%20share%20Royal%20Noir%20available%20sizes%20and%20measurements.">Ask for Size Guide on WhatsApp</a></div></div></section>
+    <section class="size-section" id="size-guide" aria-label="Size Guide">
+      <div class="container">
+        <div class="section-header-center">
+          <span class="eyebrow">Fit Reference</span>
+          <h2 class="section-title">Royal Noir Size Guide</h2>
+          <p class="section-lead">Reference measurements in inches from our existing Mahfino size chart. Royal Noir measurements and availability must be confirmed on WhatsApp before ordering.</p>
+        </div>
+
+        <div class="table-scroll">
+          <table class="size-table">
+            <thead>
+              <tr>
+                <th>Age Size</th>
+                <th>Chest (in)</th>
+                <th>Frock Length (in)</th>
+                <th>Sleeve Length (in)</th>
+                <th>Trouser Length (in)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1&ndash;2 Years</td>
+                <td>22</td>
+                <td>19</td>
+                <td>12</td>
+                <td>18</td>
+              </tr>
+              <tr>
+                <td>3&ndash;4 Years</td>
+                <td>24</td>
+                <td>22</td>
+                <td>14</td>
+                <td>21</td>
+              </tr>
+              <tr>
+                <td>5&ndash;6 Years</td>
+                <td>26</td>
+                <td>25</td>
+                <td>16</td>
+                <td>24</td>
+              </tr>
+              <tr>
+                <td>7&ndash;8 Years</td>
+                <td>28</td>
+                <td>28</td>
+                <td>18</td>
+                <td>27</td>
+              </tr>
+              <tr>
+                <td>9&ndash;10 Years</td>
+                <td>30</td>
+                <td>31</td>
+                <td>19.5</td>
+                <td>30</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="size-note">Indicative guide only; actual Royal Noir measurements have not yet been verified.</p>
+      </div>
+    </section>
 
     <!-- Newsletter & Contact -->
     <section class="newsletter-section" id="contact" aria-label="Subscribe for updates">
@@ -436,7 +502,36 @@
   </div>
 
   <!-- Size Guide Modal -->
-  <div class="modal-overlay" id="size-modal" role="dialog" aria-modal="true" aria-label="Royal Noir Size Guide"><div class="modal-dialog"><div class="modal-header"><h3>Confirm Your Size</h3><button type="button" class="icon-close" id="size-modal-close" aria-label="Close size guide">&times;</button></div><div class="modal-body"><p>For Royal Noir, please confirm the available sizes and garment measurements with Mahfino before placing your order.</p><a class="btn btn-primary" href="https://wa.me/923000234874?text=Hello%20Mahfino%2C%20please%20share%20Royal%20Noir%20available%20sizes%20and%20measurements.">Ask on WhatsApp</a></div></div></div>
+  <div class="modal-overlay" id="size-modal" role="dialog" aria-modal="true" aria-label="Kids Size Guide">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3>Royal Noir Reference Size Guide (Inches)</h3>
+        <button type="button" class="icon-close" id="size-modal-close" aria-label="Close size guide">&times;</button>
+      </div>
+      <div class="modal-body"><p class="pdp-tax-note">Reference chart from our existing collection. Actual Royal Noir measurements and availability must be confirmed on WhatsApp.</p>
+        <div class="table-scroll">
+          <table class="size-table" style="min-width: 420px;">
+            <thead>
+              <tr>
+                <th>Age</th>
+                <th>Chest</th>
+                <th>Frock</th>
+                <th>Sleeve</th>
+                <th>Trouser</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>1&ndash;2 Y</td><td>22"</td><td>19"</td><td>12"</td><td>18"</td></tr>
+              <tr><td>3&ndash;4 Y</td><td>24"</td><td>22"</td><td>14"</td><td>21"</td></tr>
+              <tr><td>5&ndash;6 Y</td><td>26"</td><td>25"</td><td>16"</td><td>24"</td></tr>
+              <tr><td>7&ndash;8 Y</td><td>28"</td><td>28"</td><td>18"</td><td>27"</td></tr>
+              <tr><td>9&ndash;10 Y</td><td>30"</td><td>31"</td><td>19.5"</td><td>30"</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Lightbox Modal -->
   <div class="modal-overlay" id="lightbox-modal" role="dialog" aria-modal="true" aria-label="Image preview">
@@ -452,6 +547,6 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="config.js"></script>
-  <script src="script.js?v=collection-2"></script>
+  <script src="script.js?v=collection-3"></script>
 </body>
 </html>
