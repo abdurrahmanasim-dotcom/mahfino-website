@@ -1860,3 +1860,14 @@ body[data-product="MHF-V002"] .gallery-main-img{object-fit:contain}
 #collection .mahfino-card-link,#collection .mahfino-card-link:link,#collection .mahfino-card-link:visited,#collection .mahfino-card-link:hover,#collection .mahfino-card-link:focus,#collection .mahfino-card-link:active{font-family:var(--font-sans);background-color:#0c2b22;color:#faf8f4;-webkit-text-fill-color:#faf8f4;border-color:#0c2b22;opacity:1;filter:none;text-decoration:none;transform:none;box-shadow:none}
 #collection .mahfino-card-link::after{content:"";position:absolute;inset:0;z-index:1;border-radius:6px}
 #collection .mahfino-card-link:focus-visible{outline:2px solid #99763e;outline-offset:2px}
+
+/* Approved option 01: single transparent integrated Mahfino logo */
+.site-header,.guide-top{color-scheme:only light;background-color:#faf8f4}
+.brand-mark .mahfino-brand-lockup,.guide-nav .mahfino-brand-lockup{mix-blend-mode:normal;gap:0;background:transparent}
+.mahfino-brand-integrated{display:block;width:244px;height:auto;max-width:100%;object-fit:contain}
+.brand-mark .mahfino-brand-integrated{width:clamp(198px,19vw,250px);max-height:70px}
+.guide-nav .mahfino-brand-integrated{width:clamp(158px,43vw,240px);max-height:70px}
+.footer-brand .mahfino-brand-lockup{gap:0;background:#fdf7ee;padding:5px 10px}
+.footer-brand .mahfino-brand-integrated{width:230px;max-width:100%}
+@media(max-width:768px){.brand-mark .mahfino-brand-integrated{width:clamp(165px,53vw,215px);max-height:61px}}
+@media(max-width:360px){.brand-mark .mahfino-brand-integrated{width:170px;max-height:58px}}
