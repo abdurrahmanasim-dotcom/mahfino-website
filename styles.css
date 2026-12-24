@@ -1848,3 +1848,15 @@ body[data-product="MHF-V002"] .gallery-main-img{object-fit:contain}
   .mahfino-card-prices del{font-size:.78rem}
   .mahfino-card-copy .btn{font-size:.76rem;min-height:42px;padding:10px 5px;letter-spacing:.015em}
 }
+
+/* Fixed brand palette: product text is not a visited hyperlink. */
+#collection .mahfino-product-card{position:relative;color-scheme:only light;background-color:#fff;color:#0c2b22;opacity:1;filter:none;-webkit-tap-highlight-color:transparent;transform:none}
+#collection .mahfino-card-copy{color-scheme:only light;background-color:#fff;color:#0c2b22;opacity:1;filter:none}
+#collection .mahfino-card-copy h3,#collection .mahfino-card-prices strong{color:#0c2b22;-webkit-text-fill-color:#0c2b22;opacity:1;filter:none}
+#collection .mahfino-card-description{font-family:var(--font-sans);color:#3a423e;-webkit-text-fill-color:#3a423e;opacity:1}
+#collection .mahfino-card-colour,#collection .mahfino-card-prices del{color:#5e6762;-webkit-text-fill-color:#5e6762;opacity:1}
+#collection .mahfino-card-prices strong,#collection .mahfino-card-prices del{font-family:var(--font-sans);font-variant-numeric:tabular-nums}
+#collection .mahfino-card-image .sale-badge{background-color:#8b2b49;color:#fff;-webkit-text-fill-color:#fff;opacity:1}
+#collection .mahfino-card-link,#collection .mahfino-card-link:link,#collection .mahfino-card-link:visited,#collection .mahfino-card-link:hover,#collection .mahfino-card-link:focus,#collection .mahfino-card-link:active{font-family:var(--font-sans);background-color:#0c2b22;color:#faf8f4;-webkit-text-fill-color:#faf8f4;border-color:#0c2b22;opacity:1;filter:none;text-decoration:none;transform:none;box-shadow:none}
+#collection .mahfino-card-link::after{content:"";position:absolute;inset:0;z-index:1;border-radius:6px}
+#collection .mahfino-card-link:focus-visible{outline:2px solid #99763e;outline-offset:2px}
