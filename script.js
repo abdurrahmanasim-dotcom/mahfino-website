@@ -2,7 +2,7 @@
    MAHFINO Kids Wear — Storefront Interactions
    ========================================================================== */
 
-const PRODUCT = {
+const EMERALD = {
   id: 'MHF-V001',
   name: 'Emerald Floral Hand-Embroidered Velvet 2-Piece Set',
   color: 'Deep Emerald Green',
@@ -18,10 +18,44 @@ const PRODUCT = {
   ],
 };
 
+const ROYAL_NOIR = {
+  "id": "MHF-V002",
+  "name": "Royal Noir Black & Gold Velvet 2-Piece Set",
+  "color": "Black & Champagne Gold",
+  "originalPrice": 7500,
+  "salePrice": 3750,
+  "shippingFee": 250,
+  "freeShippingThreshold": 4000,
+  "images": [
+    {
+      "src": "images/royal-noir-flatlay.webp",
+      "alt": "Royal Noir black and gold velvet frock and trousers flat lay"
+    },
+    {
+      "src": "images/royal-noir-model.webp",
+      "alt": "Royal Noir face-free model styling"
+    },
+    {
+      "src": "images/royal-noir-hanger.webp",
+      "alt": "Royal Noir boutique hanger display"
+    },
+    {
+      "src": "images/royal-noir-detail.webp",
+      "alt": "Royal Noir gold lattice embroidery close-up"
+    }
+  ],
+  "sizes": [
+    "Confirm on WhatsApp"
+  ]
+};
+EMERALD.sizes = ['1–2 Y','3–4 Y','5–6 Y','7–8 Y','9–10 Y'];
+const PRODUCTS = { [EMERALD.id]: EMERALD, [ROYAL_NOIR.id]: ROYAL_NOIR };
+const PRODUCT = PRODUCTS[document.body.dataset.product] || EMERALD;
+const productFor = item => PRODUCTS[item.id] || EMERALD;
 const state = {
   activeImage: 0,
   lightboxIndex: 0,
-  selectedSize: '3–4 Y',
+  selectedSize: PRODUCT.id === ROYAL_NOIR.id ? ROYAL_NOIR.sizes[0] : '3–4 Y',
   qty: 1,
   cart: [],
 };
@@ -201,17 +235,17 @@ function loadCart() {
   try {
     const raw = localStorage.getItem('mahfino_cart') || localStorage.getItem('mahfino_cart_v3');
     const parsed = raw ? JSON.parse(raw) : [];
-    const validSizes = new Set(Array.from(sizeBtns, btn => btn.dataset.size));
     if (Array.isArray(parsed)) {
-      state.cart = parsed.filter(item => item && (!item.id || item.id === PRODUCT.id) && validSizes.has(item.size) && Number.isInteger(item.qty) && item.qty > 0 && item.qty <= 100).map(({size, qty}) => ({size, qty}));
+      state.cart = parsed.map(item => item && ({id: item.id || EMERALD.id, size: item.size, qty:item.qty}))
+        .filter(item => item && Object.hasOwn(PRODUCTS, item.id) && PRODUCTS[item.id].sizes.includes(item.size) && Number.isInteger(item.qty) && item.qty > 0 && item.qty <= 100);
     }
   } catch (_) {}
 }
 
 function getTotals() {
   const itemCount = state.cart.reduce((sum, item) => sum + item.qty, 0);
-  const originalSubtotal = state.cart.reduce((sum, item) => sum + PRODUCT.originalPrice * item.qty, 0);
-  const subtotal = state.cart.reduce((sum, item) => sum + PRODUCT.salePrice * item.qty, 0);
+  const originalSubtotal = state.cart.reduce((sum, item) => sum + productFor(item).originalPrice * item.qty, 0);
+  const subtotal = state.cart.reduce((sum, item) => sum + productFor(item).salePrice * item.qty, 0);
   const savings = originalSubtotal - subtotal;
   const shipping = subtotal === 0 || subtotal >= PRODUCT.freeShippingThreshold ? 0 : PRODUCT.shippingFee;
   const grandTotal = subtotal + shipping;
@@ -226,7 +260,7 @@ function renderCart() {
     cartBody.innerHTML = `
       <div class="cart-empty">
         <p>Your Mahfino bag is currently empty.</p>
-        <a href="#shop" class="btn btn-outline" id="empty-shop-btn">Explore Velvet Set</a>
+        <a href="index.html#collection" class="btn btn-outline" id="empty-shop-btn">Explore Collection</a>
       </div>
     `;
     const shopLink = document.getElementById('empty-shop-btn');
@@ -239,10 +273,10 @@ function renderCart() {
     .map(
       (item, idx) => `
       <div class="cart-item">
-        <img class="cart-item-img" src="${PRODUCT.images[0].src}" alt="${PRODUCT.name}" />
+        <img class="cart-item-img" src="${productFor(item).images[0].src}" alt="${productFor(item).name}" />
         <div class="cart-item-info">
-          <div class="cart-item-title">${PRODUCT.name}</div>
-          <div class="cart-item-meta">Age Size: ${item.size} &middot; ${PRODUCT.color}</div>
+          <div class="cart-item-title">${productFor(item).name}</div>
+          <div class="cart-item-meta">Age Size: ${item.size} &middot; ${productFor(item).color}</div>
           <div class="cart-item-bottom">
             <div class="cart-qty">
               <button type="button" data-action="dec" data-idx="${idx}" aria-label="Decrease quantity">&minus;</button>
@@ -250,8 +284,8 @@ function renderCart() {
               <button type="button" data-action="inc" data-idx="${idx}" aria-label="Increase quantity">+</button>
             </div>
             <div>
-              <span class="cart-item-price tabular">${formatPKR(PRODUCT.salePrice * item.qty)}</span>
-              <span class="cart-item-was tabular">${formatPKR(PRODUCT.originalPrice * item.qty)}</span>
+              <span class="cart-item-price tabular">${formatPKR(productFor(item).salePrice * item.qty)}</span>
+              <span class="cart-item-was tabular">${formatPKR(productFor(item).originalPrice * item.qty)}</span>
             </div>
           </div>
           <button type="button" class="cart-remove" data-action="remove" data-idx="${idx}">Remove</button>
@@ -295,10 +329,11 @@ function renderCart() {
       const idx = Number(btn.dataset.idx);
       const action = btn.dataset.action;
       if (action === 'dec') {
+        if (!state.cart[idx]) return;
         if (state.cart[idx].qty > 1) state.cart[idx].qty -= 1;
         else state.cart.splice(idx, 1);
       } else if (action === 'inc') {
-        state.cart[idx].qty += 1;
+        if (state.cart[idx] && state.cart[idx].qty < 100) state.cart[idx].qty += 1;
       } else if (action === 'remove') {
         state.cart.splice(idx, 1);
       }
@@ -314,9 +349,9 @@ function renderCart() {
 }
 
 function addItemToCart(size, qty) {
-  const existing = state.cart.find((item) => item.size === size);
-  if (existing) existing.qty += qty;
-  else state.cart.push({ size, qty });
+  const existing = state.cart.find((item) => item.id === PRODUCT.id && item.size === size);
+  if (existing) existing.qty = Math.min(100, existing.qty + qty);
+  else state.cart.push({ id: PRODUCT.id, size, qty });
   saveCart();
   renderCart();
 }
@@ -354,10 +389,7 @@ function openCheckout() {
   checkoutFormWrap.style.display = 'block';
   receiptBox.style.display = 'none';
   checkoutSummary.innerHTML = `
-    <div class="summary-row">
-      <span>Emerald Velvet 2-Piece Set &times; ${itemCount}</span>
-      <span class="tabular">${formatPKR(PRODUCT.salePrice * itemCount)}</span>
-    </div>
+    ${state.cart.map(item => `<div class="summary-row"><span>${productFor(item).name} &times; ${item.qty} (${item.size})</span><span class="tabular">${formatPKR(productFor(item).salePrice * item.qty)}</span></div>`).join('')}
     <div class="summary-row summary-savings">
       <span>You Save (50% OFF)</span>
       <span class="tabular">${formatPKR(savings)}</span>
@@ -393,7 +425,7 @@ checkoutForm.addEventListener('submit', (e) => {
   const { subtotal, shipping, grandTotal } = getTotals();
   const lines = [
     'Mahfino COD order request',
-    ...state.cart.map(item => PRODUCT.name + ' | Age: ' + item.size + ' | Qty: ' + item.qty + ' | ' + formatPKR(PRODUCT.salePrice * item.qty)),
+    ...state.cart.map(item => productFor(item).name + ' (' + item.id + ') | Size: ' + item.size + ' | Qty: ' + item.qty + ' | ' + formatPKR(productFor(item).salePrice * item.qty)),
     'Subtotal: ' + formatPKR(subtotal),
     'Delivery: ' + formatPKR(shipping),
     'Total COD: ' + formatPKR(grandTotal),
